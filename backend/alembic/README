@@ -1,0 +1,96 @@
+Alembic Migrations – FastAPI + SQLAlchemy + Docker
+
+This document explains how to use Alembic to manage database migrations in a FastAPI project with SQLAlchemy, running in Docker.
+
+📦 Project Structure
+projekt_fullstack/
+├─ alembic/
+│  ├─ versions/          # automatically generated migration files
+│  └─ env.py             # Alembic configuration
+├─ app/
+│  ├─ models/            # model files (Task, Project, ...)
+│  │  └─ __init__.py
+│  └─ database.py        # Base and engine
+├─ backend/
+│  └─ Dockerfile
+├─ docker-compose.yml
+└─ requirements.txt
+
+⚡ Configuration
+
+Database – set DATABASE_URL in app/core/config.py or in .env.
+Example:
+
+DATABASE_URL = "postgresql+psycopg2://user:password@postgres-db:5432/dbname"
+
+
+Base – all models should inherit from Base in app.database.
+
+Register models – every new model must be imported in app/models/__init__.py, for example:
+
+from .task import Task
+from .project import Project
+
+
+Alembic env.py – make sure you import all models:
+
+from app.models import Task, Project
+target_metadata = Base.metadata
+
+🚀 Running Migrations in Docker
+
+Build and start containers:
+
+docker compose up --build
+
+
+Generate a new migration:
+
+docker compose run --rm backend alembic revision --autogenerate -m "migration description"
+
+
+Alembic will compare the models in the code with the database and create a new file in alembic/versions/.
+
+Apply the migration:
+
+docker compose run --rm backend alembic upgrade head
+
+
+Downgrade migration (optional):
+
+docker compose run --rm backend alembic downgrade -1
+
+📌 Common Issues
+
+Table is not created / Alembic does not see models
+
+Make sure the model is imported in app/models/__init__.py.
+
+Make sure env.py imports all models (from app.models import Task, Project).
+
+Gray imports in PyCharm
+
+This is an IDE warning, you can ignore it or add # noqa: F401.
+
+Module psycopg2 not found
+
+Check that psycopg2-binary is in requirements.txt.
+
+Always install dependencies in Docker using pip install -r requirements.txt.
+
+✅ Checklist When Adding a New Table
+
+Create a model file in app/models/.
+
+Add the model to app/models/__init__.py.
+
+Import the model in alembic/env.py.
+
+Generate migration:
+
+docker compose run --rm backend alembic revision --autogenerate -m "migration name"
+
+
+Apply migration:
+
+docker compose run --rm backend alembic upgrade head
